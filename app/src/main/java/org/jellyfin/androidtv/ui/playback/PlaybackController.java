@@ -976,7 +976,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
-        if (wasSeeking) {
+        // Only a stream rebuild must not overlap: each one restarts the transcode on the server.
+        // ExoPlayer handles a new seek while it is still buffering the last one, so on seekable streams the latest seek wins.
+        if (wasSeeking && !mVideoManager.isSeekable()) {
             Timber.d("Previous seek has not finished - cancelling seek from %s to %d", mCurrentPosition, pos);
             if (isPaused()) {
                 refreshCurrentPosition();
