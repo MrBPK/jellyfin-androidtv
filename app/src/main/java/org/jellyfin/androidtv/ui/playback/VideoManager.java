@@ -82,6 +82,7 @@ public class VideoManager {
     private PlaybackOverlayFragmentHelper _helper;
     public ExoPlayer mExoPlayer;
     private PlayerView mExoPlayerView;
+    private View mLoadingSpinner;
     private Handler mHandler = new Handler();
 
     private long mMetaDuration = -1;
@@ -92,6 +93,12 @@ public class VideoManager {
 
     private final UserPreferences userPreferences = KoinJavaComponent.get(UserPreferences.class);
     private final HttpDataSource.Factory exoPlayerHttpDataSourceFactory = KoinJavaComponent.get(HttpDataSource.Factory.class);
+
+    /** Shows or hides the spinner over the video: from the start of a stream until it plays, and while it rebuffers. */
+    public void setLoading(boolean loading) {
+        if (mLoadingSpinner == null) return;
+        mLoadingSpinner.post(() -> mLoadingSpinner.setVisibility(loading ? View.VISIBLE : View.GONE));
+    }
 
     public VideoManager(@NonNull Activity activity, @NonNull View view, @NonNull PlaybackOverlayFragmentHelper helper) {
         mActivity = activity;
@@ -118,6 +125,7 @@ public class VideoManager {
         }
 
         mExoPlayerView = view.findViewById(R.id.exoPlayerView);
+        mLoadingSpinner = view.findViewById(R.id.loading_spinner);
         mExoPlayerView.setPlayer(mExoPlayer);
         int strokeColor = userPreferences.get(UserPreferences.Companion.getSubtitleTextStrokeColor()).intValue();
         int textWeight = userPreferences.get(UserPreferences.Companion.getSubtitlesTextWeight());
@@ -141,6 +149,7 @@ public class VideoManager {
         mExoPlayer.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(@NonNull PlaybackException error) {
+                setLoading(false);
                 Timber.e("***** Got error from player");
                 if (mPlaybackControllerNotifiable != null) mPlaybackControllerNotifiable.onError();
                 stopProgressLoop();
@@ -162,6 +171,9 @@ public class VideoManager {
             public void onPlaybackStateChanged(int playbackState) {
                 if (playbackState == Player.STATE_BUFFERING) {
                     Timber.d("Player is buffering");
+                    setLoading(true);
+                } else if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) {
+                    setLoading(false);
                 }
 
                 if (playbackState == Player.STATE_ENDED) {

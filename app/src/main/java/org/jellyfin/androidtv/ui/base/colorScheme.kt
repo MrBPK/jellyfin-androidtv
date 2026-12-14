@@ -5,6 +5,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import org.jellyfin.design.Tokens
 
+// XpertPlay brand amber, in place of Jellyfin cyan for progress, range controls and badges.
+private val XpertPlayAmber = Color(0xFFF59E0B)
+
 fun colorScheme(): ColorScheme = ColorScheme(
 	background = Tokens.Color.colorGrey975,
 	onBackground = Tokens.Color.colorBluegrey25,
@@ -21,13 +24,13 @@ fun colorScheme(): ColorScheme = ColorScheme(
 	inputFocused = Color(0xE6CCCCCC),
 	onInputFocused = Color(0xFFDDDDDD),
 	rangeControlBackground = Tokens.Color.colorBluegrey700,
-	rangeControlFill = Tokens.Color.colorCyan500,
+	rangeControlFill = XpertPlayAmber,
 	rangeControlKnob = Tokens.Color.colorBluegrey100,
 	seekbarBuffer = Tokens.Color.colorBluegrey300,
 	recording = Tokens.Color.colorRed300,
 	onRecording = Tokens.Color.colorRed25,
-	badge = Tokens.Color.colorCyan500,
-	onBadge = Tokens.Color.colorBluegrey100,
+	badge = XpertPlayAmber,
+	onBadge = Tokens.Color.colorGrey975,
 	listHeader = Tokens.Color.colorGrey50,
 	listOverline = Tokens.Color.colorGrey500,
 	listHeadline = Tokens.Color.colorGrey25,

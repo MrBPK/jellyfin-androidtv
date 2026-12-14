@@ -31,6 +31,15 @@
             android:layout_height="match_parent"
             app:use_controller="false" />
 
+        <!-- Shown until the stream plays, and while it rebuffers. -->
+        <ProgressBar
+            android:id="@+id/loading_spinner"
+            style="?android:attr/progressBarStyleLarge"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="center"
+            android:indeterminateTint="@color/xpertplay_amber" />
+
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/leanback_fragment"
             android:name="org.jellyfin.androidtv.ui.playback.overlay.LeanbackOverlayFragment"

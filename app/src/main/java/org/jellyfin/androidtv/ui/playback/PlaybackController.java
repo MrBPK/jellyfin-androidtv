@@ -715,10 +715,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     public void startSpinner() {
         spinnerOff = false;
+        if (hasInitializedVideoManager()) mVideoManager.setLoading(true);
     }
 
     public void stopSpinner() {
         spinnerOff = true;
+        if (hasInitializedVideoManager()) mVideoManager.setLoading(false);
     }
 
     public int getAudioStreamIndex() {
