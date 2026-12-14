@@ -1,8 +1,14 @@
 package org.jellyfin.androidtv.ui.browsing;
 
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.PopupMenu;
+
 import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.ListRow;
+import androidx.leanback.widget.ListRowPresenter;
 import androidx.leanback.widget.Row;
 
 import org.jellyfin.androidtv.R;
@@ -13,9 +19,11 @@ import org.jellyfin.androidtv.constant.LiveTvOption;
 import org.jellyfin.androidtv.constant.QueryType;
 import org.jellyfin.androidtv.data.querying.GetSeriesTimersRequest;
 import org.jellyfin.androidtv.ui.GridButton;
+import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter;
 import org.jellyfin.androidtv.ui.presentation.GridButtonPresenter;
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter;
+import org.jellyfin.androidtv.util.KeyProcessor;
 import org.jellyfin.androidtv.util.Utils;
 import org.jellyfin.sdk.model.api.BaseItemDto;
 import org.jellyfin.sdk.model.api.BaseItemKind;
@@ -27,11 +35,23 @@ import org.koin.java.KoinJavaComponent;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import timber.log.Timber;
 
 public class BrowseViewFragment extends EnhancedBrowseFragment {
+    private static final int MENU_MOVE_TO_START = 1;
+    private static final int MENU_MOVE_LEFT = 2;
+    private static final int MENU_MOVE_RIGHT = 3;
+    private static final int MENU_MOVE_ROW_TO_TOP = 4;
+    private static final int MENU_MOVE_ROW_UP = 5;
+    private static final int MENU_MOVE_ROW_DOWN = 6;
+    private static final int MENU_MORE_OPTIONS = 7;
+
     private boolean isLiveTvLibrary;
+    // Live TV channel rows, e.g. one per language, in screen order. Shown together, right before the views row.
+    private List<ChannelRow> channelRowData = new ArrayList<>();
+    private final List<ListRow> channelRows = new ArrayList<>();
 
     @Override
     protected void setupQueries(final RowLoader rowLoader) {
@@ -100,11 +120,15 @@ public class BrowseViewFragment extends EnhancedBrowseFragment {
                 //Fav Channels
                 mRows.add(new BrowseRowDef(getString(R.string.lbl_favorite_channels), BrowsingUtils.createLiveTVChannelsRequest(true)));
 
-                //Other Channels
-                mRows.add(new BrowseRowDef(getString(R.string.lbl_other_channels), BrowsingUtils.createLiveTVChannelsRequest(false)));
-
                 //Latest Recordings
-                BrowseViewFragmentHelperKt.getLiveTvRecordingsAndTimers(this, (recordings, timers) -> {
+                BrowseViewFragmentHelperKt.getLiveTvRecordingsAndTimers(this, (recordings, timers, channelRows) -> {
+                    // Grouped rows are added with the views row; without any, keep the single row of all channels
+                    channelRowData = channelRows;
+                    if (channelRows.isEmpty()) {
+                        //Other Channels
+                        mRows.add(new BrowseRowDef(getString(R.string.lbl_other_channels), BrowsingUtils.createLiveTVChannelsRequest(false)));
+                    }
+
                     List<BaseItemDto> nearTimers = new ArrayList<>();
                     LocalDateTime next24 = LocalDateTime.now().plusDays(1);
                     //Get scheduled items for next 24 hours
@@ -189,6 +213,15 @@ public class BrowseViewFragment extends EnhancedBrowseFragment {
     @Override
     protected void addAdditionalRows(MutableObjectAdapter<Row> rowAdapter) {
         if (isLiveTvLibrary) {
+            channelRows.clear();
+            for (ChannelRow channelRow : channelRowData) {
+                ItemRowAdapter adapter = new ItemRowAdapter(requireContext(), channelRow.getChannels(), mCardPresenter, mRowsAdapter, true);
+                adapter.Retrieve();
+                ListRow row = new ListRow(new HeaderItem(channelRow.getTag()), adapter);
+                mRowsAdapter.add(row);
+                channelRows.add(row);
+            }
+
             //Views row
             HeaderItem gridHeader = new HeaderItem(mRowsAdapter.size(), getString(R.string.lbl_views));
 
@@ -206,5 +239,80 @@ public class BrowseViewFragment extends EnhancedBrowseFragment {
         } else {
             super.addAdditionalRows(rowAdapter);
         }
+    }
+
+    @Override
+    public boolean onKey(View v, int keyCode, KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_UP
+                && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BUTTON_Y)
+                && mCurrentItem != null && channelRows.contains(mCurrentRow)) {
+            showChannelRowMenu();
+            return true;
+        }
+
+        return super.onKey(v, keyCode, event);
+    }
+
+    private void showChannelRowMenu() {
+        ItemRowAdapter adapter = (ItemRowAdapter) mCurrentRow.getAdapter();
+        int itemIndex = adapter.indexOf(mCurrentItem);
+        int rowIndex = channelRows.indexOf(mCurrentRow);
+
+        PopupMenu menu = new PopupMenu(requireContext(), requireActivity().getCurrentFocus(), Gravity.END);
+        if (itemIndex > 0) {
+            menu.getMenu().add(0, MENU_MOVE_TO_START, 0, R.string.lbl_move_to_start);
+            menu.getMenu().add(0, MENU_MOVE_LEFT, 1, R.string.lbl_move_left);
+        }
+        if (itemIndex < adapter.size() - 1) menu.getMenu().add(0, MENU_MOVE_RIGHT, 2, R.string.lbl_move_right);
+        if (rowIndex > 0) {
+            menu.getMenu().add(0, MENU_MOVE_ROW_TO_TOP, 3, R.string.lbl_move_row_to_top);
+            menu.getMenu().add(0, MENU_MOVE_ROW_UP, 4, R.string.lbl_move_row_up);
+        }
+        if (rowIndex < channelRows.size() - 1) menu.getMenu().add(0, MENU_MOVE_ROW_DOWN, 5, R.string.lbl_move_row_down);
+        menu.getMenu().add(0, MENU_MORE_OPTIONS, 6, R.string.lbl_more_options);
+
+        menu.setOnMenuItemClickListener(menuItem -> {
+            int id = menuItem.getItemId();
+            if (id == MENU_MOVE_TO_START) moveChannel(0);
+            else if (id == MENU_MOVE_LEFT) moveChannel(itemIndex - 1);
+            else if (id == MENU_MOVE_RIGHT) moveChannel(itemIndex + 1);
+            else if (id == MENU_MOVE_ROW_TO_TOP) moveRow(0);
+            else if (id == MENU_MOVE_ROW_UP) moveRow(rowIndex - 1);
+            else if (id == MENU_MOVE_ROW_DOWN) moveRow(rowIndex + 1);
+            // The standard item menu, e.g. to add the channel to favorites
+            else if (id == MENU_MORE_OPTIONS) KoinJavaComponent.<KeyProcessor>get(KeyProcessor.class).handleKey(KeyEvent.KEYCODE_MENU, mCurrentItem, requireActivity());
+            return true;
+        });
+        menu.show();
+    }
+
+    private void moveChannel(int toIndex) {
+        ListRow row = mCurrentRow;
+        BaseRowItem item = mCurrentItem;
+        ItemRowAdapter adapter = (ItemRowAdapter) row.getAdapter();
+        adapter.remove(item);
+        adapter.add(toIndex, item);
+        mRowsFragment.setSelectedPosition(mRowsAdapter.indexOf(row), false, new ListRowPresenter.SelectItemViewHolderTask(toIndex));
+
+        List<UUID> channelIds = new ArrayList<>();
+        for (Object channel : adapter) channelIds.add(((BaseRowItem) channel).getItemId());
+        BrowseViewFragmentHelperKt.saveChannelOrder(this, row.getHeaderItem().getName(), channelIds);
+    }
+
+    private void moveRow(int toIndex) {
+        ListRow row = mCurrentRow;
+        int itemIndex = ((ItemRowAdapter) row.getAdapter()).indexOf(mCurrentItem);
+        // Channel rows are contiguous, so the block keeps its start position
+        int firstPosition = mRowsAdapter.indexOf(channelRows.get(0));
+
+        channelRows.remove(row);
+        channelRows.add(toIndex, row);
+        mRowsAdapter.remove(row);
+        mRowsAdapter.add(firstPosition + toIndex, row);
+        mRowsFragment.setSelectedPosition(firstPosition + toIndex, false, new ListRowPresenter.SelectItemViewHolderTask(itemIndex));
+
+        List<String> tags = new ArrayList<>();
+        for (ListRow channelRow : channelRows) tags.add(channelRow.getHeaderItem().getName());
+        BrowseViewFragmentHelperKt.saveChannelRowOrder(this, tags);
     }
 }

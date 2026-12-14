@@ -261,6 +261,13 @@
     <string name="lbl_resume_from">Resume from %1$s</string>
     <string name="lbl_from_beginning">Play from beginning</string>
     <string name="lbl_more_like_this">More like this</string>
+    <string name="lbl_move_left">Move left</string>
+    <string name="lbl_move_right">Move right</string>
+    <string name="lbl_move_to_start">Move to start of row</string>
+    <string name="lbl_move_row_up">Move row up</string>
+    <string name="lbl_move_row_down">Move row down</string>
+    <string name="lbl_move_row_to_top">Move row to top</string>
+    <string name="lbl_more_options">More options</string>
     <string name="lbl_previous_episode">Previous episode</string>
     <string name="lbl_next_episode">Next episode</string>
     <string name="lbl_album_name">Album name</string>

@@ -21,5 +21,15 @@ class LiveTvPreferences(
 		val showNewIndicator = booleanPreference("guide-indicator-new", false)
 		val showPremiereIndicator = booleanPreference("guide-indicator-premiere", true)
 		val showRepeatIndicator = booleanPreference("guide-indicator-repeat", false)
+
+		/**
+		 * Order of the channel rows on the Live TV screen: row tags, one per line. Rows not listed follow by name.
+		 */
+		val rowOrder = stringPreference("livetv-roworder", "")
+
+		/**
+		 * Order of the channels in the row for [tag]: channel ids, one per line. Channels not listed follow by name.
+		 */
+		fun rowChannelOrder(tag: String) = stringPreference("livetv-rowchannels-$tag", "")
 	}
 }
