@@ -118,6 +118,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private LocalDateTime mCurrentProgramStart = null;
     private long mCurrentTranscodeStartTime;
     private boolean isLiveTv = false;
+
+    // Free live streams can be offline, or send video this player can't decode: give up instead of loading forever.
+    private static final long LIVE_TV_START_TIMEOUT_MS = 30_000;
+    private final Runnable liveTvStartTimeout = this::onLiveTvStartTimeout;
     private boolean directStreamLiveTv;
     private int playbackRetries = 0;
     private long lastPlaybackError = 0;
@@ -716,11 +720,21 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     public void startSpinner() {
         spinnerOff = false;
         if (hasInitializedVideoManager()) mVideoManager.setLoading(true);
+        mHandler.removeCallbacks(liveTvStartTimeout);
+        if (isLiveTv) mHandler.postDelayed(liveTvStartTimeout, LIVE_TV_START_TIMEOUT_MS);
     }
 
     public void stopSpinner() {
         spinnerOff = true;
         if (hasInitializedVideoManager()) mVideoManager.setLoading(false);
+        mHandler.removeCallbacks(liveTvStartTimeout);
+    }
+
+    private void onLiveTvStartTimeout() {
+        if (spinnerOff || !isLiveTv || mFragment == null) return;
+        Timber.w("Live TV channel did not start within %d ms", LIVE_TV_START_TIMEOUT_MS);
+        Utils.showToast(mFragment.getContext(), mFragment.getString(R.string.msg_channel_unavailable));
+        mFragment.closePlayer();
     }
 
     public int getAudioStreamIndex() {
@@ -876,6 +890,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     public void stop() {
+        mHandler.removeCallbacks(liveTvStartTimeout);
         refreshCurrentPosition();
         Timber.i("stop called at %s", mCurrentPosition);
         stopReportLoop();
