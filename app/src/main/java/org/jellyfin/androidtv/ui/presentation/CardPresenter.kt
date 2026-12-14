@@ -3,12 +3,15 @@ package org.jellyfin.androidtv.ui.presentation
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.widget.ImageView
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -303,6 +308,28 @@ private fun BaseRowItem.getDisplayConfig(imageType: ImageType, uniformAspect: Bo
 	)
 }
 
+private val FocusRingWidth = 3.dp
+
+/**
+ * Ring drawn over the focused card. The leanback zoom alone is hard to spot in a row of posters.
+ * The alpha is read in the draw phase, so fading it in and out does not recompose the card.
+ */
+@Composable
+private fun BoxScope.FocusRing(focused: Boolean, shape: Shape) {
+	val alpha = animateFloatAsState(
+		targetValue = if (focused) 1f else 0f,
+		animationSpec = tween(durationMillis = 200),
+		label = "FocusRing",
+	)
+
+	Box(
+		modifier = Modifier
+			.matchParentSize()
+			.graphicsLayer { this.alpha = alpha.value }
+			.border(FocusRingWidth, Tokens.Color.colorWhite, shape)
+	)
+}
+
 @Composable
 @Stable
 private fun CardViewHolderContent(
@@ -399,6 +426,8 @@ private fun CardViewHolderContent(
 						}
 					)
 				}
+
+				FocusRing(focused, JellyfinTheme.shapes.medium)
 			},
 			modifier = Modifier
 				.size(size)
@@ -474,7 +503,7 @@ private fun ListCardViewHolderContent(
 		Tokens.Color.colorBluegrey900.copy(alpha = 0.45f)
 	}
 
-	val borderColor = if (focused) Tokens.Color.colorBluegrey200 else Color.Transparent
+	val borderColor = if (focused) Tokens.Color.colorWhite else Color.Transparent
 
 	Row(
 		modifier = Modifier
@@ -482,7 +511,7 @@ private fun ListCardViewHolderContent(
 			.height(76.dp)
 			.clip(JellyfinTheme.shapes.small)
 			.background(backgroundColor, JellyfinTheme.shapes.small)
-			.border(if (focused) 2.dp else 0.dp, borderColor, JellyfinTheme.shapes.small)
+			.border(if (focused) FocusRingWidth else 0.dp, borderColor, JellyfinTheme.shapes.small)
 			.padding(horizontal = 16.dp, vertical = 6.dp),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(16.dp),
