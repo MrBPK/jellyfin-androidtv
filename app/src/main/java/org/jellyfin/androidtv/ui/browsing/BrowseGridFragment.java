@@ -109,6 +109,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private Presenter.ViewHolder mGridViewHolder;
     private BaseGridView mGridView;
     private int mSelectedPosition = -1;
+    private int mChunkSize;
     private int mGridHeight = -1;
     private int mGridWidth = -1;
     private int mGridItemSpacingHorizontal = 0;
@@ -209,6 +210,18 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         createGrid();
         loadGrid();
         addTools();
+        BrowseGridFragmentHelperKt.refreshOnLibraryChange(this, api.getValue());
+    }
+
+    /**
+     * Called while the grid is on screen and the server reports a library change.
+     */
+    public void onLibraryChanged() {
+        // ponytail: a reload only restores the selection inside the first chunk, so further down it is skipped
+        // rather than throwing the user back to the top. Reload up to the selected index if that matters.
+        if (mAdapter != null && mSelectedPosition < mChunkSize) {
+            mAdapter.Retrieve();
+        }
     }
 
     @Override
@@ -677,6 +690,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             Timber.d("buildAdapter adjusting chunkSize to <%s> screenEst <%s>", chunkSize, mCardsScreenEst);
         }
         chunkSize=100;
+        mChunkSize = chunkSize;
 
         switch (mRowDef.getQueryType()) {
             case NextUp:
