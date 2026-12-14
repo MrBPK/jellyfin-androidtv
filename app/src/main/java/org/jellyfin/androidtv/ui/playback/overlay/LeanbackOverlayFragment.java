@@ -2,6 +2,12 @@ package org.jellyfin.androidtv.ui.playback.overlay;
 
 import static org.koin.java.KoinJavaComponent.inject;
 
+import android.annotation.SuppressLint;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.RectShape;
 import android.os.Bundle;
 import android.view.View;
 
@@ -48,10 +54,35 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     }
 
     @Override
+    @SuppressLint("PrivateResource")
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Leanback dims the whole video while the controls show. Darken only behind the top panel and the controls,
+        // keeping the middle clear. Leanback fades this view's background with the controls, so the gradient fades too.
+        View background = view.findViewById(androidx.leanback.R.id.playback_fragment_background);
+        if (background != null && background.getBackground() != null) {
+            Drawable gradient = createOverlayGradient();
+            gradient.setAlpha(background.getBackground().getAlpha());
+            background.setBackground(gradient);
+        }
+
         super.hideControlsOverlay(false);
+    }
+
+    private static Drawable createOverlayGradient() {
+        ShapeDrawable gradient = new ShapeDrawable(new RectShape());
+        gradient.setShaderFactory(new ShapeDrawable.ShaderFactory() {
+            @Override
+            public Shader resize(int width, int height) {
+                // Top 30% and bottom 45% fade to black; the band between stays fully transparent.
+                return new LinearGradient(0, 0, 0, height,
+                        new int[]{0xCC000000, 0x55000000, 0x00000000, 0x00000000, 0x80000000, 0xE6000000},
+                        new float[]{0f, 0.15f, 0.3f, 0.55f, 0.75f, 1f},
+                        Shader.TileMode.CLAMP);
+            }
+        });
+        return gradient;
     }
 
     public void initFromView(CustomPlaybackOverlayFragment customPlaybackOverlayFragment) {
