@@ -7,3 +7,6 @@ local.properties
 .kotlin/
 build/
 captures/
+
+# Signed builds and R8 mappings from Android Studio's "Generate Signed App Bundle / APK"
+/app/release/

@@ -1,0 +1,19 @@
+<!-- XpertPlay mark in one colour, tinted by the icon's content colour -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:translateX="1.5"
+        android:translateY="12">
+        <path
+            android:pathData="M26,6 L10,20 L26,34"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="square"
+            android:strokeWidth="8" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M35,5 L57,20 L35,35 Z" />
+    </group>
+</vector>
