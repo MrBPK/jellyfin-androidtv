@@ -3,7 +3,7 @@ package org.jellyfin.androidtv.ui.presentation
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.widget.ImageView
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -312,12 +311,12 @@ private val FocusRingWidth = 3.dp
 
 /**
  * Ring drawn over the focused card. The leanback zoom alone is hard to spot in a row of posters.
- * The alpha is read in the draw phase, so fading it in and out does not recompose the card.
+ * It fades by animating the border colour: a graphicsLayer alpha fade drew nothing in minified release builds.
  */
 @Composable
 private fun BoxScope.FocusRing(focused: Boolean, shape: Shape) {
-	val alpha = animateFloatAsState(
-		targetValue = if (focused) 1f else 0f,
+	val color by animateColorAsState(
+		targetValue = if (focused) Tokens.Color.colorWhite else Color.Transparent,
 		animationSpec = tween(durationMillis = 200),
 		label = "FocusRing",
 	)
@@ -325,8 +324,7 @@ private fun BoxScope.FocusRing(focused: Boolean, shape: Shape) {
 	Box(
 		modifier = Modifier
 			.matchParentSize()
-			.graphicsLayer { this.alpha = alpha.value }
-			.border(FocusRingWidth, Tokens.Color.colorWhite, shape)
+			.border(FocusRingWidth, color, shape)
 	)
 }
 
