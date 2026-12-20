@@ -94,6 +94,13 @@
     <string name="lbl_never">Never</string>
     <string name="msg_cannot_play_time">Cannot play this item at this time</string>
     <string name="msg_cannot_play">This item cannot be played</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">XpertPlay %1$s is available. Download and install it now?</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading the update…</string>
+    <string name="update_failed">Could not download the update. Try again later.</string>
+    <string name="update_allow_install">Allow XpertPlay to install apps, then open XpertPlay again to update.</string>
     <string name="msg_channel_unavailable">This channel isn\'t available right now. Try another channel.</string>
     <string name="lbl_no_items">No items</string>
     <string name="lbl_empty">Empty</string>

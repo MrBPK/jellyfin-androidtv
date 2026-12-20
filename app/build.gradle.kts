@@ -86,6 +86,21 @@ android {
 		}
 	}
 
+	// XpertPlay: the github build (website and GitHub downloads) checks GitHub for updates and installs them.
+	// The play build leaves updates to Google Play, which also does not allow the install permission.
+	flavorDimensions += "distribution"
+	productFlavors {
+		register("github") {
+			dimension = "distribution"
+			buildConfigField("boolean", "UPDATE_CHECK", "true")
+			isDefault = true
+		}
+		register("play") {
+			dimension = "distribution"
+			buildConfigField("boolean", "UPDATE_CHECK", "false")
+		}
+	}
+
 	lint {
 		lintConfig = file("$rootDir/android-lint.xml")
 		abortOnError = false
